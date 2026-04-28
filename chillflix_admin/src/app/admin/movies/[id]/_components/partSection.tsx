@@ -1,0 +1,71 @@
+"use client";
+
+import z from "zod";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+
+import { IPartDetail } from "@/types/part.type";
+import { formPartSchema } from "@/lib/validators/part";
+
+import PartService from "@/services/part.service";
+
+import { DataTable } from "./part/data-table";
+import { columns } from "./part/columns";
+import { formatDate } from "@/utils/formateDate";
+import { usePartStore } from "@/stores/part.store";
+
+interface PartSectionProps {
+  id: string;
+  parts: IPartDetail[];
+
+  handleFetchParts: () => void;
+}
+
+export const PartSection = ({
+  id,
+  parts,
+
+  handleFetchParts
+}: PartSectionProps) => {
+  const { hasUpdateData, resetHasUpdateData } = usePartStore();
+
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+
+  useEffect(() => {
+    if (hasUpdateData) {
+      handleFetchParts();
+      resetHasUpdateData();
+    }
+  }, [hasUpdateData])
+
+  const handleCreatePart = async (values: z.infer<typeof formPartSchema>) => {
+    const payload = {
+      ...values,
+      filmId: id
+    }
+    const res = await PartService.createPart(payload);
+    if (res.EC === 0 && res.data) {
+      toast.success(res.EM);
+      handleFetchParts();
+      setIsCreateOpen(false);
+    } else {
+      toast.error(res.EM);
+    }
+  };
+
+  return (
+    <>
+      <div className="mx-[100px]">
+        <DataTable
+          columns={columns}
+          data={parts}
+          hiddenColumns={['id', 'filmId']}
+          isOpenCreate={isCreateOpen}
+          onOpenCreateChange={setIsCreateOpen}
+          handleCreatePart={handleCreatePart}
+        />
+      </div>
+
+    </>
+  )
+}
